@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using ExpenseTracker.Data;
-using ExpenseTracker.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +9,6 @@ namespace ExpenseTracker.Controllers;
 [Authorize]
 public class DashboardController : Controller
 {
-    private const string LastVisitCookie = "LastVisit";
-
     private readonly ApplicationDbContext _context;
 
     public DashboardController(ApplicationDbContext context)
@@ -19,51 +16,35 @@ public class DashboardController : Controller
         _context = context;
     }
 
-    // GET: Dashboard
     public async Task<IActionResult> Index()
     {
-        string userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        string userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        // Only this user's transactions
-        var userTransactions = _context.Transactions.Where(t => t.UserId == userId);
+        var transactions = await _context.Transactions
+            .Where(t => t.UserId == userId)
+            .OrderByDescending(t => t.Date)
+            .ToListAsync();
 
-        var model = new DashboardViewModel
-        {
-            // Session values
-            UserName = HttpContext.Session.GetString("username") ?? User.Identity?.Name ?? "",
-            LoginTime = HttpContext.Session.GetString("loginTime") ?? "-",
+        decimal income = transactions.Where(t => t.Type == "income").Sum(t => t.Amount);
+        decimal expenses = transactions.Where(t => t.Type == "expense").Sum(t => t.Amount);
 
-            // Retrieve: totals calculated by SQL Server
-            TotalIncome = await userTransactions
-                .Where(t => t.Type == "income")
-                .SumAsync(t => (decimal?)t.Amount) ?? 0,
+        ViewBag.Income = income;
+        ViewBag.Expenses = expenses;
+        ViewBag.Balance = income - expenses;
+        ViewBag.Count = transactions.Count;
 
-            TotalExpenses = await userTransactions
-                .Where(t => t.Type == "expense")
-                .SumAsync(t => (decimal?)t.Amount) ?? 0,
+        // session values
+        ViewBag.UserName = HttpContext.Session.GetString("username");
+        ViewBag.LoginTime = HttpContext.Session.GetString("loginTime");
 
-            TransactionCount = await userTransactions.CountAsync(),
+        // last visit cookie
+        ViewBag.LastVisit = Request.Cookies["LastVisit"] ?? "This is your first visit";
 
-            // Retrieve: the latest 5 transactions
-            RecentTransactions = await userTransactions
-                .OrderByDescending(t => t.Date)
-                .ThenByDescending(t => t.Id)
-                .Take(5)
-                .ToListAsync()
-        };
+        CookieOptions options = new CookieOptions();
+        options.Expires = DateTime.Now.AddDays(30);
+        Response.Cookies.Append("LastVisit", DateTime.Now.ToString("yyyy-MM-dd hh:mm tt"), options);
 
-        // Cookie: read the previous visit time, then save the current time
-        model.LastVisit = Request.Cookies[LastVisitCookie] ?? "This is your first visit.";
-
-        Response.Cookies.Append(LastVisitCookie, DateTime.Now.ToString("yyyy-MM-dd hh:mm tt"),
-            new CookieOptions
-            {
-                Expires = DateTime.Now.AddDays(30),
-                HttpOnly = true,
-                Secure = Request.IsHttps,
-                SameSite = SameSiteMode.Strict
-            });
-
-        return View(model);
+        // last 5 transactions
+        return View(transactions.Take(5).ToList());
     }
 }

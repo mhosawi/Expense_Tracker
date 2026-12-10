@@ -1,190 +1,102 @@
-// =========================================
-// Personal Expense Tracker - External JavaScript
-// Used by all pages (loaded in _Layout.cshtml)
-// =========================================
+// External JavaScript - used by all pages
 
-// ---------- Image mapping ----------
-// Makes the clickable area cover the whole image at any screen size
+// image map: make the link cover the whole image
 function updateMap() {
-
     var image = document.getElementById("projectImage");
     var area = document.getElementById("projectArea");
 
-    if (!image || !area || image.naturalWidth === 0) {
-        return;
-    }
-
-    area.coords = "0,0," + image.clientWidth + "," + image.clientHeight;
-}
-
-// ---------- Highlight the current page in the menu ----------
-function markCurrentPage() {
-
-    var links = document.querySelectorAll("nav a");
-    var path = window.location.pathname.toLowerCase();
-
-    // First part of the address, e.g. "/transactions/edit/5" -> "/transactions"
-    var section = "/" + (path.split("/")[1] || "");
-
-    for (var i = 0; i < links.length; i++) {
-
-        var href = (links[i].getAttribute("href") || "").toLowerCase();
-
-        // Same page, or a sub-page of Transactions / Dashboard
-        var samePage = href === path;
-        var subPage = (section === "/transactions" || section === "/dashboard") &&
-                      href === section;
-
-        if (samePage || subPage) {
-            links[i].setAttribute("aria-current", "page");
-        }
+    if (image && area) {
+        area.coords = "0,0," + image.clientWidth + "," + image.clientHeight;
     }
 }
 
-// ---------- Categories based on the transaction type ----------
+// change categories when the type changes
 function updateCategories() {
+    var type = document.getElementById("Type").value;
+    var categorySelect = document.getElementById("Category");
+    var selected = categorySelect.value || categorySelect.getAttribute("data-selected");
 
-    var typeInput = document.getElementById("Type");
-    var categoryInput = document.getElementById("Category");
+    var categories = [];
 
-    if (!typeInput || !categoryInput) {
-        return;
-    }
-
-    // Keep the chosen category when the list is rebuilt
-    var selected = categoryInput.value || categoryInput.getAttribute("data-selected") || "";
-    categoryInput.setAttribute("data-selected", "");
-
-    var categories;
-
-    if (typeInput.value === "income") {
+    if (type === "income") {
         categories = ["Salary", "Other"];
-    } else if (typeInput.value === "expense") {
+    } else if (type === "expense") {
         categories = ["Food", "Shopping", "Bills", "Transportation", "Other"];
-    } else {
-        categories = [];
     }
 
-    // Remove the old options, then create the new ones
-    categoryInput.innerHTML = '<option value="">Select Category</option>';
+    categorySelect.innerHTML = '<option value="">Select Category</option>';
 
-    categories.forEach(function (category) {
-
+    for (var i = 0; i < categories.length; i++) {
         var option = document.createElement("option");
+        option.value = categories[i];
+        option.textContent = categories[i];
 
-        option.value = category;
-        option.textContent = category;
-
-        if (category === selected) {
+        if (categories[i] === selected) {
             option.selected = true;
         }
 
-        categoryInput.appendChild(option);
-    });
+        categorySelect.appendChild(option);
+    }
 }
 
-// ---------- Transaction form validation ----------
-// Returns false when the form must not be sent to the server
-function validateTransaction() {
-
-    var message = document.getElementById("transactionMessage");
+// check the transaction form before sending it
+function validateTransaction(event) {
     var date = document.getElementById("Date").value;
     var type = document.getElementById("Type").value;
     var category = document.getElementById("Category").value;
-    var amountText = document.getElementById("Amount").value;
-    var amount = Number(amountText);
+    var amount = document.getElementById("Amount").value;
+    var message = document.getElementById("transactionMessage");
 
-    function showError(text) {
-        message.textContent = text;
+    if (date === "" || type === "" || category === "" || amount === "") {
+        message.textContent = "Please fill in all fields.";
         message.style.color = "red";
-        return false;
+        event.preventDefault();
+    } else if (Number(amount) <= 0) {
+        message.textContent = "Amount must be more than 0.";
+        message.style.color = "red";
+        event.preventDefault();
     }
-
-    if (!date || !type || !category || amountText === "") {
-        return showError("Please fill in all fields.");
-    }
-
-    if (!Number.isFinite(amount)) {
-        return showError("Amount must be a number.");
-    }
-
-    // Round to 2 decimal places before checking
-    amount = Math.round(amount * 100) / 100;
-
-    if (amount <= 0) {
-        return showError("Amount must be at least 0.01.");
-    }
-
-    return true;
 }
 
-// ---------- View All / Show Less (transaction table) ----------
+// show only the first 5 rows, View All shows the rest
 var showAll = false;
-var visibleRows = 5;
 
 function updateTableRows() {
-
-    var table = document.getElementById("transactionList");
-    var viewButton = document.getElementById("viewAllButton");
-
-    if (!table || !viewButton) {
-        return;
-    }
-
-    var rows = table.getElementsByTagName("tr");
+    var rows = document.getElementById("transactionList").getElementsByTagName("tr");
+    var button = document.getElementById("viewAllButton");
 
     for (var i = 0; i < rows.length; i++) {
-        rows[i].hidden = !showAll && i >= visibleRows;
+        rows[i].hidden = !showAll && i >= 5;
     }
 
-    viewButton.hidden = rows.length <= visibleRows;
-    viewButton.textContent = showAll ? "Show Less" : "View All Transactions";
-    viewButton.setAttribute("aria-expanded", String(showAll));
+    button.hidden = rows.length <= 5;
+
+    if (showAll) {
+        button.textContent = "Show Less";
+    } else {
+        button.textContent = "View All Transactions";
+    }
 }
 
-// ---------- Run when the page is ready ----------
-document.addEventListener("DOMContentLoaded", function () {
+// run when the page loads
+window.addEventListener("load", function () {
 
-    markCurrentPage();
+    updateMap();
+    window.addEventListener("resize", updateMap);
 
-    // Image map
-    var image = document.getElementById("projectImage");
-
-    if (image) {
-        image.addEventListener("load", updateMap);
-        window.addEventListener("resize", updateMap);
-
-        if (image.complete) {
-            updateMap();
-        }
-    }
-
-    // Transaction form (Create and Edit pages)
-    var typeInput = document.getElementById("Type");
-    var transactionForm = document.getElementById("transactionForm");
-
-    if (typeInput) {
-        typeInput.addEventListener("change", updateCategories);
+    var typeSelect = document.getElementById("Type");
+    if (typeSelect) {
         updateCategories();
+        typeSelect.addEventListener("change", updateCategories);
+        document.getElementById("transactionForm").addEventListener("submit", validateTransaction);
     }
 
-    if (transactionForm) {
-        transactionForm.addEventListener("submit", function (event) {
-            if (!validateTransaction()) {
-                event.preventDefault();
-            }
-        });
-    }
-
-    // Transaction table
-    var viewButton = document.getElementById("viewAllButton");
-
-    if (viewButton) {
-        viewButton.addEventListener("click", function () {
+    var viewAllButton = document.getElementById("viewAllButton");
+    if (viewAllButton) {
+        updateTableRows();
+        viewAllButton.addEventListener("click", function () {
             showAll = !showAll;
             updateTableRows();
         });
-
-        updateTableRows();
     }
 });

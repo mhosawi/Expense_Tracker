@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseTracker.Controllers;
 
-// Only logged-in users can manage transactions
 [Authorize]
 public class TransactionsController : Controller
 {
@@ -18,41 +17,28 @@ public class TransactionsController : Controller
         _context = context;
     }
 
-    private string CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-
-    // ---------- RETRIEVE + SEARCH ----------
-
-    // GET: Transactions?searchString=Food&type=expense
-    public async Task<IActionResult> Index(string? searchString, string? type)
+    // GET: Transactions (list + search)
+    public async Task<IActionResult> Index(string searchString, string type)
     {
-        var transactions = _context.Transactions
-            .Where(t => t.UserId == CurrentUserId);
+        string userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        // Search by category
-        if (!string.IsNullOrWhiteSpace(searchString))
+        var transactions = _context.Transactions.Where(t => t.UserId == userId);
+
+        if (!String.IsNullOrEmpty(searchString))
         {
             transactions = transactions.Where(t => t.Category.Contains(searchString));
         }
 
-        // Filter by type
-        if (type == "income" || type == "expense")
+        if (!String.IsNullOrEmpty(type))
         {
             transactions = transactions.Where(t => t.Type == type);
         }
 
-        ViewData["SearchString"] = searchString;
-        ViewData["Type"] = type;
-        ViewData["IsSearch"] = !string.IsNullOrWhiteSpace(searchString) || !string.IsNullOrEmpty(type);
+        ViewData["searchString"] = searchString;
+        ViewData["type"] = type;
 
-        var list = await transactions
-            .OrderByDescending(t => t.Date)
-            .ThenByDescending(t => t.Id)
-            .ToListAsync();
-
-        return View(list);
+        return View(await transactions.OrderByDescending(t => t.Date).ToListAsync());
     }
-
-    // ---------- INSERT ----------
 
     // GET: Transactions/Create
     public IActionResult Create()
@@ -65,24 +51,19 @@ public class TransactionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Date,Type,Category,Amount")] Transaction transaction)
     {
-        CheckTransaction(transaction);
+        transaction.UserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        ModelState.Remove("UserId");
 
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            return View(transaction);
+            _context.Add(transaction);
+            await _context.SaveChangesAsync();
+            TempData["Message"] = "Transaction added successfully!";
+            return RedirectToAction(nameof(Index));
         }
 
-        transaction.UserId = CurrentUserId;
-        transaction.Amount = Math.Round(transaction.Amount, 2);
-
-        _context.Add(transaction);
-        await _context.SaveChangesAsync();
-
-        TempData["Message"] = "Transaction added successfully!";
-        return RedirectToAction(nameof(Index));
+        return View(transaction);
     }
-
-    // ---------- UPDATE ----------
 
     // GET: Transactions/Edit/5
     public async Task<IActionResult> Edit(int? id)
@@ -92,8 +73,7 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        var transaction = await FindUserTransaction(id.Value);
-
+        var transaction = await FindTransaction(id.Value);
         if (transaction == null)
         {
             return NotFound();
@@ -112,35 +92,30 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        CheckTransaction(transaction);
+        ModelState.Remove("UserId");
 
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            return View(transaction);
+            var oldTransaction = await FindTransaction(id);
+            if (oldTransaction == null)
+            {
+                return NotFound();
+            }
+
+            oldTransaction.Date = transaction.Date;
+            oldTransaction.Type = transaction.Type;
+            oldTransaction.Category = transaction.Category;
+            oldTransaction.Amount = transaction.Amount;
+
+            await _context.SaveChangesAsync();
+            TempData["Message"] = "Transaction updated successfully!";
+            return RedirectToAction(nameof(Index));
         }
 
-        // Load the saved record of THIS user, then copy the new values into it
-        var existing = await FindUserTransaction(id);
-
-        if (existing == null)
-        {
-            return NotFound();
-        }
-
-        existing.Date = transaction.Date;
-        existing.Type = transaction.Type;
-        existing.Category = transaction.Category;
-        existing.Amount = Math.Round(transaction.Amount, 2);
-
-        await _context.SaveChangesAsync();
-
-        TempData["Message"] = "Transaction updated successfully!";
-        return RedirectToAction(nameof(Index));
+        return View(transaction);
     }
 
-    // ---------- DELETE ----------
-
-    // GET: Transactions/Delete/5  (confirmation page)
+    // GET: Transactions/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -148,8 +123,7 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        var transaction = await FindUserTransaction(id.Value);
-
+        var transaction = await FindTransaction(id.Value);
         if (transaction == null)
         {
             return NotFound();
@@ -163,8 +137,7 @@ public class TransactionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var transaction = await FindUserTransaction(id);
-
+        var transaction = await FindTransaction(id);
         if (transaction != null)
         {
             _context.Transactions.Remove(transaction);
@@ -175,27 +148,10 @@ public class TransactionsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // ---------- Helpers ----------
-
-    // A user can only open their own transactions
-    private Task<Transaction?> FindUserTransaction(int id)
+    // find a transaction that belongs to the logged in user
+    private async Task<Transaction?> FindTransaction(int id)
     {
-        return _context.Transactions
-            .FirstOrDefaultAsync(t => t.Id == id && t.UserId == CurrentUserId);
-    }
-
-    // Extra server-side checks that Data Annotations cannot do
-    private void CheckTransaction(Transaction transaction)
-    {
-        // UserId is set by the server, not by the form
-        ModelState.Remove(nameof(Transaction.UserId));
-
-        if (!string.IsNullOrEmpty(transaction.Type) &&
-            !string.IsNullOrEmpty(transaction.Category) &&
-            !Categories.IsValid(transaction.Type, transaction.Category))
-        {
-            ModelState.AddModelError(nameof(Transaction.Category),
-                "Please choose a category that matches the type.");
-        }
+        string userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return await _context.Transactions.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
     }
 }

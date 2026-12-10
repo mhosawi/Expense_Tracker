@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExpenseTracker.Data;
 
-// Entity Framework database context: Identity tables + Transactions table
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
@@ -18,7 +17,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
-        // Each transaction belongs to one user; delete them with the user
         builder.Entity<Transaction>()
             .HasOne(t => t.User)
             .WithMany()

@@ -1,28 +1,11 @@
-@model string
-@* Project image with image mapping. Model = where the image links to. *@
-
 <section class="box">
-
     <h2>About Our Project</h2>
+    <p>Click on the image below to learn more about our project.</p>
 
-    <p>
-        Click on the image below to learn
-        more about our project.
-    </p>
-
-    <img src="~/images/personal-expense-tracker-info-banner.png"
-         alt="Personal Expense Tracker"
-         class="info-image"
-         id="projectImage"
-         width="400"
-         usemap="#projectMap">
+    <img src="~/images/personal-expense-tracker-info-banner.png" alt="Personal Expense Tracker"
+         class="info-image" id="projectImage" width="400" usemap="#projectMap">
 
     <map name="projectMap">
-        <area id="projectArea"
-              shape="rect"
-              coords="0,0,400,250"
-              href="@Model"
-              alt="Go to About Us">
+        <area id="projectArea" shape="rect" coords="0,0,400,250" href="/Home/About" alt="Go to About Us">
     </map>
-
 </section>

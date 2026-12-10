@@ -1,5 +1,4 @@
 using ExpenseTracker.Models;
-using ExpenseTracker.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -8,173 +7,120 @@ namespace ExpenseTracker.Controllers;
 
 public class AccountController : Controller
 {
-    private const string RememberEmailCookie = "RememberEmail";
-
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
 
-    public AccountController(UserManager<ApplicationUser> userManager,
-                             SignInManager<ApplicationUser> signInManager)
+    public AccountController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
     {
         _userManager = userManager;
         _signInManager = signInManager;
     }
 
-    // ---------- Sign Up ----------
-
-    // GET: Account/SignUp
-    public IActionResult SignUp()
+    // GET: Account/Register
+    public IActionResult Register()
     {
-        if (User.Identity != null && User.Identity.IsAuthenticated)
-        {
-            return RedirectToAction("Index", "Dashboard");
-        }
-
         return View();
     }
 
-    // POST: Account/SignUp
+    // POST: Account/Register
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SignUp(SignUpViewModel model)
+    public async Task<IActionResult> Register(RegisterModel model)
     {
-        // 1. Server-side validation (Data Annotations in SignUpViewModel)
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            return View(model);
-        }
-
-        // 2. Search: is this email already registered?
-        if (await _userManager.FindByEmailAsync(model.Email.Trim()) != null)
-        {
-            ModelState.AddModelError(nameof(model.Email), "This email is already registered. Please log in.");
-            return View(model);
-        }
-
-        // 3. Insert the new user into the database (AspNetUsers table)
-        var user = new ApplicationUser
-        {
-            UserName = model.Email.Trim(),
-            Email = model.Email.Trim(),
-            FullName = model.FullName.Trim()
-        };
-
-        var result = await _userManager.CreateAsync(user, model.Password);
-
-        if (!result.Succeeded)
-        {
-            foreach (var error in result.Errors)
+            var user = new ApplicationUser
             {
-                ModelState.AddModelError(string.Empty, error.Description);
+                UserName = model.Email,
+                Email = model.Email,
+                FullName = model.FullName
+            };
+
+            var result = await _userManager.CreateAsync(user, model.Password);
+
+            if (result.Succeeded)
+            {
+                await _signInManager.SignInAsync(user, isPersistent: false);
+
+                // save user info in the session
+                HttpContext.Session.SetString("username", user.FullName);
+                HttpContext.Session.SetString("loginTime", DateTime.Now.ToString("yyyy-MM-dd hh:mm tt"));
+
+                return RedirectToAction("Index", "Dashboard");
             }
 
-            return View(model);
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError("", error.Description);
+            }
         }
 
-        // 4. Log the new user in and start the session
-        await _signInManager.SignInAsync(user, isPersistent: false);
-        StartSession(user);
-
-        return RedirectToAction("Index", "Dashboard");
+        return View(model);
     }
 
-    // ---------- Login ----------
-
     // GET: Account/Login
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login()
     {
-        if (User.Identity != null && User.Identity.IsAuthenticated)
+        var model = new LoginModel();
+
+        // read the email from the cookie
+        if (Request.Cookies["RememberEmail"] != null)
         {
-            return RedirectToAction("Index", "Dashboard");
-        }
-
-        var model = new LoginViewModel();
-
-        // Cookie: fill in the remembered email
-        string? savedEmail = Request.Cookies[RememberEmailCookie];
-
-        if (!string.IsNullOrEmpty(savedEmail))
-        {
-            model.Email = savedEmail;
+            model.Email = Request.Cookies["RememberEmail"];
             model.RememberMe = true;
         }
 
-        ViewData["ReturnUrl"] = returnUrl;
         return View(model);
     }
 
     // POST: Account/Login
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
+    public async Task<IActionResult> Login(LoginModel model)
     {
-        ViewData["ReturnUrl"] = returnUrl;
-
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            return View(model);
-        }
+            var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, false);
 
-        // Check the email and password in the database
-        var result = await _signInManager.PasswordSignInAsync(
-            model.Email.Trim(), model.Password, isPersistent: false, lockoutOnFailure: false);
-
-        if (!result.Succeeded)
-        {
-            ModelState.AddModelError(string.Empty, "Incorrect email or password.");
-            return View(model);
-        }
-
-        var user = await _userManager.FindByEmailAsync(model.Email.Trim());
-
-        if (user != null)
-        {
-            StartSession(user);
-        }
-
-        // Cookie: remember the email for 30 days, or delete it
-        if (model.RememberMe)
-        {
-            Response.Cookies.Append(RememberEmailCookie, model.Email.Trim(), new CookieOptions
+            if (result.Succeeded)
             {
-                Expires = DateTime.Now.AddDays(30),
-                HttpOnly = true,
-                Secure = Request.IsHttps,
-                SameSite = SameSiteMode.Strict
-            });
-        }
-        else
-        {
-            Response.Cookies.Delete(RememberEmailCookie);
+                var user = await _userManager.FindByEmailAsync(model.Email);
+
+                // save user info in the session
+                HttpContext.Session.SetString("username", user.FullName);
+                HttpContext.Session.SetString("loginTime", DateTime.Now.ToString("yyyy-MM-dd hh:mm tt"));
+
+                // remember email cookie
+                if (model.RememberMe)
+                {
+                    CookieOptions options = new CookieOptions();
+                    options.Expires = DateTime.Now.AddDays(30);
+                    Response.Cookies.Append("RememberEmail", model.Email, options);
+                }
+                else
+                {
+                    Response.Cookies.Delete("RememberEmail");
+                }
+
+                return RedirectToAction("Index", "Dashboard");
+            }
+
+            ModelState.AddModelError("", "Wrong email or password");
         }
 
-        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-        {
-            return Redirect(returnUrl);
-        }
-
-        return RedirectToAction("Index", "Dashboard");
+        return View(model);
     }
-
-    // ---------- Logout ----------
 
     // POST: Account/Logout
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         await _signInManager.SignOutAsync();
-
-        // Session: remove all session values
         HttpContext.Session.Clear();
-
-        TempData["Message"] = "You have logged out successfully.";
         return RedirectToAction("Login");
     }
 
-    // ---------- Account information (cookies and session) ----------
-
-    // GET: Account/Index
+    // GET: Account/Index (shows cookies and session values)
     [Authorize]
     public IActionResult Index()
     {
@@ -183,17 +129,5 @@ public class AccountController : Controller
         ViewBag.sessionLoginTime = HttpContext.Session.GetString("loginTime");
 
         return View();
-    }
-
-    // Session: save the logged-in user's information on the server
-    private void StartSession(ApplicationUser user)
-    {
-        if (HttpContext.Session.GetString("id") == null)
-        {
-            HttpContext.Session.SetString("id", Guid.NewGuid().ToString());
-        }
-
-        HttpContext.Session.SetString("username", user.FullName);
-        HttpContext.Session.SetString("loginTime", DateTime.Now.ToString("yyyy-MM-dd hh:mm tt"));
     }
 }

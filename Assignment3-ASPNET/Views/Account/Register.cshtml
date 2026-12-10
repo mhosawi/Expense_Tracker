@@ -1,0 +1,79 @@
+@model RegisterModel
+@{
+    ViewData["Title"] = "Sign Up - Personal Expense Tracker";
+}
+
+@section Styles {
+    <style>
+        #signupMessage {
+            font-weight: bold;
+        }
+    </style>
+}
+
+<section class="box">
+    <h2>Sign Up</h2>
+    <p>Fill in the form below to sign up.</p>
+
+    <form asp-action="Register" method="post" id="registerForm" novalidate>
+        <div asp-validation-summary="ModelOnly" class="error"></div>
+
+        <label asp-for="FullName"></label>
+        <input asp-for="FullName" placeholder="Enter your full name">
+        <span asp-validation-for="FullName" class="error"></span>
+
+        <label asp-for="Email"></label>
+        <input asp-for="Email" placeholder="Enter your email">
+        <span asp-validation-for="Email" class="error"></span>
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" placeholder="Create a password">
+        <span asp-validation-for="Password" class="error"></span>
+
+        <label asp-for="ConfirmPassword"></label>
+        <input asp-for="ConfirmPassword" placeholder="Confirm your password">
+        <span asp-validation-for="ConfirmPassword" class="error"></span>
+
+        <button type="submit">Sign Up</button>
+    </form>
+
+    <p id="signupMessage"></p>
+
+    <p>Already have an account? <a asp-action="Login">Login</a></p>
+</section>
+
+<partial name="_ProjectImage" />
+
+@section Scripts {
+    <script>
+        var registerForm = document.getElementById("registerForm");
+        var signupMessage = document.getElementById("signupMessage");
+
+        function showError(text, event) {
+            signupMessage.textContent = text;
+            signupMessage.style.color = "red";
+            event.preventDefault();
+        }
+
+        function validateSignup(event) {
+            var name = document.getElementById("FullName").value.trim();
+            var email = document.getElementById("Email").value.trim();
+            var password = document.getElementById("Password").value;
+            var confirmPassword = document.getElementById("ConfirmPassword").value;
+
+            if (name === "" || email === "" || password === "" || confirmPassword === "") {
+                showError("Please fill in all fields.", event);
+            } else if (name.length < 3) {
+                showError("Name must be at least 3 characters.", event);
+            } else if (!email.includes("@@") || !email.includes(".")) {
+                showError("Please enter a valid email.", event);
+            } else if (password.length < 6) {
+                showError("Password must be at least 6 characters.", event);
+            } else if (password !== confirmPassword) {
+                showError("Passwords do not match!", event);
+            }
+        }
+
+        registerForm.addEventListener("submit", validateSignup);
+    </script>
+}

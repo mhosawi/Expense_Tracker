@@ -1,109 +1,70 @@
-@model LoginViewModel
+@model LoginModel
 @{
     ViewData["Title"] = "Login - Personal Expense Tracker";
 }
 
 @section Styles {
-    <!-- Internal CSS -->
     <style>
         #loginMessage {
-            margin-top: 15px;
             font-weight: bold;
         }
 
-        .remember {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 15px;
-        }
-
         .remember input {
-            display: inline-block;
+            display: inline;
             width: auto;
-            margin: 0;
         }
     </style>
 }
 
-<!-- Login Form -->
 <section class="box">
-
     <h2>Login</h2>
-
     <p>Enter your information to continue.</p>
 
-    <partial name="_Message" />
+    <form asp-action="Login" method="post" id="loginForm" novalidate>
+        <div asp-validation-summary="ModelOnly" class="error"></div>
 
-    <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" id="loginForm" novalidate>
+        <label asp-for="Email"></label>
+        <input asp-for="Email" placeholder="Enter your email">
+        <span asp-validation-for="Email" class="error"></span>
 
-        <div asp-validation-summary="ModelOnly" class="message error"></div>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" placeholder="Enter your password">
+        <span asp-validation-for="Password" class="error"></span>
 
-        <label asp-for="Email">Email:</label>
-        <input asp-for="Email" autocomplete="username" placeholder="Enter your email">
-        <span asp-validation-for="Email" class="message error"></span>
-
-        <label asp-for="Password">Password:</label>
-        <input asp-for="Password" autocomplete="current-password" placeholder="Enter your password">
-        <span asp-validation-for="Password" class="message error"></span>
-
-        <div class="remember">
-            <input asp-for="RememberMe">
-            <label asp-for="RememberMe"></label>
-        </div>
+        <p class="remember">
+            <input asp-for="RememberMe"> <label asp-for="RememberMe"></label>
+        </p>
 
         <button type="submit">Login</button>
-
     </form>
 
-    <p id="loginMessage" role="status"></p>
+    <p id="loginMessage"></p>
 
-    <p>
-        Don't have an account?
-        <a asp-action="SignUp">Sign Up</a>
-    </p>
-
+    <p>Don't have an account? <a asp-action="Register">Sign Up</a></p>
 </section>
 
-@await Html.PartialAsync("_ProjectImage", Url.Action("About", "Home"))
+<partial name="_ProjectImage" />
 
 @section Scripts {
-    <!-- Embedded JavaScript: client-side validation -->
     <script>
         var loginForm = document.getElementById("loginForm");
-        var emailInput = document.getElementById("Email");
-        var passwordInput = document.getElementById("Password");
         var loginMessage = document.getElementById("loginMessage");
 
-        function showLoginError(text) {
-            loginMessage.textContent = text;
-            loginMessage.style.color = "red";
-        }
-
         function validateLogin(event) {
+            var email = document.getElementById("Email").value.trim();
+            var password = document.getElementById("Password").value;
 
-            var emailValue = emailInput.value.trim();
-            var passwordValue = passwordInput.value;
-            var emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
-
-            if (emailValue === "" || passwordValue === "") {
-                showLoginError("Please fill in all fields.");
+            if (email === "" || password === "") {
+                loginMessage.textContent = "Please fill in all fields.";
+                loginMessage.style.color = "red";
                 event.preventDefault();
-            } else if (!emailPattern.test(emailValue)) {
-                showLoginError("Please enter a valid email.");
-                event.preventDefault();
-            } else if (passwordValue.length < 6) {
-                showLoginError("Password must be at least 6 characters.");
+            } else if (!email.includes("@@") || !email.includes(".")) {
+                loginMessage.textContent = "Please enter a valid email.";
+                loginMessage.style.color = "red";
                 event.preventDefault();
             }
         }
 
-        function clearLoginMessage() {
-            loginMessage.textContent = "";
-        }
-
         loginForm.addEventListener("submit", validateLogin);
-        emailInput.addEventListener("input", clearLoginMessage);
-        passwordInput.addEventListener("input", clearLoginMessage);
     </script>
 }

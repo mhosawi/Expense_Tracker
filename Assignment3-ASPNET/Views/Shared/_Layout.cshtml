@@ -1,16 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>@ViewData["Title"]</title>
-
-    <!-- External CSS -->
-    <link rel="stylesheet" href="~/style.css" asp-append-version="true">
-
-    <!-- Internal CSS of each page -->
+    <link rel="stylesheet" href="~/style.css">
     @await RenderSectionAsync("Styles", required: false)
 </head>
 
@@ -21,17 +15,15 @@
         <p>Track your income and expenses easily.</p>
     </header>
 
-    <!-- Main menu (same on all pages) -->
     <nav>
         <a asp-controller="Home" asp-action="Index">Home</a>
         <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
         <a asp-controller="Transactions" asp-action="Index">Transactions</a>
         <a asp-controller="Home" asp-action="About">About Us</a>
 
-        @if (User.Identity != null && User.Identity.IsAuthenticated)
+        @if (User.Identity.IsAuthenticated)
         {
             <a asp-controller="Account" asp-action="Index">My Account</a>
-
             <form asp-controller="Account" asp-action="Logout" method="post" class="nav-form">
                 <button type="submit" class="nav-button">Logout</button>
             </form>
@@ -39,26 +31,21 @@
         else
         {
             <a asp-controller="Account" asp-action="Login">Login</a>
-            <a asp-controller="Account" asp-action="SignUp">Sign Up</a>
+            <a asp-controller="Account" asp-action="Register">Sign Up</a>
         }
     </nav>
 
     <main>
         @RenderBody()
 
-        <p>
-            <a href="#top">Back to Top</a>
-        </p>
+        <p><a href="#top">Back to Top</a></p>
     </main>
 
     <footer>
         <p>Personal Expense Tracker | CPIS-358</p>
     </footer>
 
-    <!-- External JavaScript -->
-    <script src="~/script.js" asp-append-version="true"></script>
-
-    <!-- Embedded JavaScript of each page -->
+    <script src="~/script.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 
 </body>
