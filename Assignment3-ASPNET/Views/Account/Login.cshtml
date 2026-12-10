@@ -1,0 +1,109 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login - Personal Expense Tracker";
+}
+
+@section Styles {
+    <!-- Internal CSS -->
+    <style>
+        #loginMessage {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .remember {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .remember input {
+            display: inline-block;
+            width: auto;
+            margin: 0;
+        }
+    </style>
+}
+
+<!-- Login Form -->
+<section class="box">
+
+    <h2>Login</h2>
+
+    <p>Enter your information to continue.</p>
+
+    <partial name="_Message" />
+
+    <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" id="loginForm" novalidate>
+
+        <div asp-validation-summary="ModelOnly" class="message error"></div>
+
+        <label asp-for="Email">Email:</label>
+        <input asp-for="Email" autocomplete="username" placeholder="Enter your email">
+        <span asp-validation-for="Email" class="message error"></span>
+
+        <label asp-for="Password">Password:</label>
+        <input asp-for="Password" autocomplete="current-password" placeholder="Enter your password">
+        <span asp-validation-for="Password" class="message error"></span>
+
+        <div class="remember">
+            <input asp-for="RememberMe">
+            <label asp-for="RememberMe"></label>
+        </div>
+
+        <button type="submit">Login</button>
+
+    </form>
+
+    <p id="loginMessage" role="status"></p>
+
+    <p>
+        Don't have an account?
+        <a asp-action="SignUp">Sign Up</a>
+    </p>
+
+</section>
+
+@await Html.PartialAsync("_ProjectImage", Url.Action("About", "Home"))
+
+@section Scripts {
+    <!-- Embedded JavaScript: client-side validation -->
+    <script>
+        var loginForm = document.getElementById("loginForm");
+        var emailInput = document.getElementById("Email");
+        var passwordInput = document.getElementById("Password");
+        var loginMessage = document.getElementById("loginMessage");
+
+        function showLoginError(text) {
+            loginMessage.textContent = text;
+            loginMessage.style.color = "red";
+        }
+
+        function validateLogin(event) {
+
+            var emailValue = emailInput.value.trim();
+            var passwordValue = passwordInput.value;
+            var emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+
+            if (emailValue === "" || passwordValue === "") {
+                showLoginError("Please fill in all fields.");
+                event.preventDefault();
+            } else if (!emailPattern.test(emailValue)) {
+                showLoginError("Please enter a valid email.");
+                event.preventDefault();
+            } else if (passwordValue.length < 6) {
+                showLoginError("Password must be at least 6 characters.");
+                event.preventDefault();
+            }
+        }
+
+        function clearLoginMessage() {
+            loginMessage.textContent = "";
+        }
+
+        loginForm.addEventListener("submit", validateLogin);
+        emailInput.addEventListener("input", clearLoginMessage);
+        passwordInput.addEventListener("input", clearLoginMessage);
+    </script>
+}

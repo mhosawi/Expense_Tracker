@@ -1,0 +1,84 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard - Personal Expense Tracker";
+}
+
+<h2>Dashboard</h2>
+
+<!-- Session and Cookie information -->
+<section class="box welcome-box">
+    <h3>Welcome, @Model.UserName!</h3>
+
+    <p>Logged in at: <strong>@Model.LoginTime</strong></p>
+    <p>Your last visit to the Dashboard: <strong>@Model.LastVisit</strong></p>
+</section>
+
+<div class="summary">
+
+    <section class="box">
+        <h3>Available Balance</h3>
+        <p class="amount" id="balance">@Model.Balance.ToString("0.00") SAR</p>
+    </section>
+
+    <section class="box">
+        <h3>Total Income</h3>
+        <p class="amount" id="income">@Model.TotalIncome.ToString("0.00") SAR</p>
+    </section>
+
+    <section class="box">
+        <h3>Total Expenses</h3>
+        <p class="amount" id="expenses">@Model.TotalExpenses.ToString("0.00") SAR</p>
+    </section>
+
+</div>
+
+<!-- Recent Transactions (retrieved from the database) -->
+<section class="box">
+
+    <h3>Recent Transactions</h3>
+
+    <div style="overflow-x: auto;">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (Model.RecentTransactions.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4">No transactions yet.</td>
+                    </tr>
+                }
+
+                @foreach (var item in Model.RecentTransactions)
+                {
+                    <tr>
+                        <td>@item.Date.ToString("yyyy-MM-dd")</td>
+                        <td>@item.Category</td>
+                        <td>@(item.Type == "income" ? "Income" : "Expense")</td>
+                        <td>@item.Amount.ToString("0.00") SAR</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    </div>
+
+    <p>Total transactions: @Model.TransactionCount</p>
+
+    <p>
+        <a asp-controller="Transactions" asp-action="Index" class="button">
+            Manage Transactions
+        </a>
+    </p>
+
+</section>
+
+@await Html.PartialAsync("_ProjectImage", Url.Action("About", "Home"))

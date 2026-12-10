@@ -1,0 +1,125 @@
+@{
+    ViewData["Title"] = "Personal Expense Tracker";
+}
+
+<section class="box">
+    <h2>Welcome!</h2>
+
+    <p>
+        This website helps you track your income
+        and expenses in a simple way.
+    </p>
+
+    <a asp-controller="Dashboard" asp-action="Index" class="button">
+        Go to Dashboard
+    </a>
+</section>
+
+<section class="box">
+    <h2>Website Features</h2>
+
+    <ul>
+        <li>Create an account and log in securely</li>
+        <li>Add, edit and delete income and expenses</li>
+        <li>Search your transactions by category and type</li>
+        <li>View your available balance and recent transactions</li>
+    </ul>
+
+    <a asp-controller="Transactions" asp-action="Create" class="button">
+        Add Transaction
+    </a>
+</section>
+
+<section class="box">
+    <h2>Why Use It?</h2>
+
+    <p>
+        Our website helps users organize their
+        daily spending and understand where
+        their money goes.
+    </p>
+
+    <p>
+        Your data is saved in a database, so you can
+        log in from any device and find all your
+        transactions in one place.
+    </p>
+</section>
+
+<section class="box">
+
+    <h2 id="imageTitle">About Our Project</h2>
+
+    <p id="imageText">
+        Click on the image below to learn
+        more about our project.
+    </p>
+
+    <img src="~/images/personal-expense-tracker-about-banner.png"
+         alt="Personal Expense Tracker"
+         class="project-image"
+         id="projectImage"
+         width="400"
+         usemap="#projectMap">
+
+    <map name="projectMap">
+        <area id="projectArea"
+              shape="rect"
+              coords="0,0,400,250"
+              href="@Url.Action("About", "Home")"
+              alt="Go to About Us">
+    </map>
+
+    <p>
+        <button type="button" id="changeButton">
+            Change Picture
+        </button>
+    </p>
+
+    <p>
+        <a asp-controller="Home" asp-action="About" class="button">
+            Learn More
+        </a>
+    </p>
+
+</section>
+
+@section Scripts {
+    <!-- Embedded JavaScript: Dynamic Picture & Text -->
+    <script>
+        var image = document.getElementById("projectImage");
+        var imageTitle = document.getElementById("imageTitle");
+        var imageText = document.getElementById("imageText");
+        var changeButton = document.getElementById("changeButton");
+
+        var changed = false;
+
+        function changePicture() {
+
+            if (changed === false) {
+
+                image.src = "/images/personal-expense-tracker-info-banner.png";
+                imageTitle.textContent = "Track Your Expenses";
+                imageText.textContent =
+                    "Use our website to manage your income and expenses.";
+                imageTitle.style.color = "#124d3e";
+                changeButton.textContent = "Original Picture";
+
+                changed = true;
+
+            } else {
+
+                image.src = "/images/personal-expense-tracker-about-banner.png";
+                imageTitle.textContent = "About Our Project";
+                imageText.textContent =
+                    "Click on the image below to learn more about our project.";
+                imageTitle.style.color = "#176b55";
+                changeButton.textContent = "Change Picture";
+
+                changed = false;
+            }
+        }
+
+        changeButton.addEventListener("click", changePicture);
+    </script>
+}

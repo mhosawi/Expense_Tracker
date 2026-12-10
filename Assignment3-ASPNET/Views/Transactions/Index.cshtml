@@ -1,0 +1,146 @@
+@model IEnumerable<Transaction>
+@{
+    ViewData["Title"] = "Transactions - Personal Expense Tracker";
+    var selectedType = ViewData["Type"] as string;
+}
+
+@section Styles {
+    <!-- Internal CSS -->
+    <style>
+        .search-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .search-bar div {
+            flex: 1 1 180px;
+        }
+
+        .search-bar input,
+        .search-bar select {
+            margin-bottom: 0;
+        }
+
+        .actions {
+            white-space: nowrap;
+        }
+
+        .actions .button {
+            padding: 6px 12px;
+            margin: 2px;
+        }
+    </style>
+}
+
+<h2>Transactions</h2>
+
+<p>Add, edit, delete and search your income and expenses.</p>
+
+<partial name="_Message" />
+
+<p>
+    <a asp-action="Create" class="button">+ Add Transaction</a>
+</p>
+
+<!-- Search -->
+<section class="box">
+
+    <h3>Search Transactions</h3>
+
+    <form asp-action="Index" method="get" class="search-bar">
+
+        <div>
+            <label for="searchString">Category:</label>
+            <input type="text" id="searchString" name="searchString"
+                   value="@ViewData["SearchString"]" placeholder="e.g. Food">
+        </div>
+
+        <div>
+            <label for="searchType">Type:</label>
+            <select id="searchType" name="type">
+                <option value="">All Types</option>
+                <option value="income" selected="@(selectedType == "income")">Income</option>
+                <option value="expense" selected="@(selectedType == "expense")">Expense</option>
+            </select>
+        </div>
+
+        <button type="submit">Search</button>
+        <a asp-action="Index" class="button secondary-button">Show All</a>
+
+    </form>
+
+</section>
+
+<!-- Transaction History (retrieved from the database) -->
+<section class="box">
+
+    <h3>Transaction History</h3>
+
+    <p>
+        @if ((bool)(ViewData["IsSearch"] ?? false))
+        {
+            @:Search results: @Model.Count() transaction(s) found.
+        }
+        else
+        {
+            @:Total Transactions: @Model.Count()
+        }
+    </p>
+
+    <div style="overflow-x: auto;">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="transactionList">
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5">No transactions found.</td>
+                    </tr>
+                }
+
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Date.ToString("yyyy-MM-dd")</td>
+                        <td>@item.Category</td>
+                        <td>@(item.Type == "income" ? "Income" : "Expense")</td>
+                        <td>@item.Amount.ToString("0.00") SAR</td>
+                        <td class="actions">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="button">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="button delete-button">Delete</a>
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- Shown by JavaScript when there are more than 5 rows -->
+    <button type="button"
+            id="viewAllButton"
+            aria-controls="transactionList"
+            aria-expanded="false"
+            hidden>
+        View All Transactions
+    </button>
+
+</section>
+
+@await Html.PartialAsync("_ProjectImage", Url.Action("About", "Home"))

@@ -1,0 +1,289 @@
+/* General Style */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f2f5f3;
+    color: #333;
+}
+
+/* Make the hidden attribute always win over display rules */
+[hidden] {
+    display: none !important;
+}
+
+/* Header */
+header {
+    background-color: #176b55;
+    color: white;
+    text-align: center;
+    padding: 25px;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    margin-bottom: 0;
+}
+
+/* Navigation (master page menu) */
+nav {
+    background-color: #124d3e;
+    padding: 15px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 10px;
+}
+
+nav a:hover,
+nav a[aria-current="page"] {
+    text-decoration: underline;
+}
+
+nav a[aria-current="page"] {
+    font-weight: bold;
+}
+
+/* Logout is a small form (POST) that looks like a menu link */
+.nav-form {
+    display: inline;
+}
+
+.nav-button {
+    background: none;
+    border: none;
+    color: white;
+    font: inherit;
+    padding: 0;
+    margin: 10px;
+    cursor: pointer;
+}
+
+.nav-button:hover {
+    background: none;
+    text-decoration: underline;
+}
+
+/* Main Content */
+main {
+    width: 85%;
+    max-width: 900px;
+    margin: 30px auto;
+}
+
+/* Sections */
+.box {
+    background-color: white;
+    padding: 25px;
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px #ddd;
+}
+
+h2,
+h3 {
+    color: #176b55;
+}
+
+/* Dashboard summary cards */
+.summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.summary .box {
+    margin-bottom: 0;
+}
+
+.amount {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 0;
+}
+
+.summary + .box {
+    margin-top: 20px;
+}
+
+.welcome-box p {
+    margin: 6px 0;
+}
+
+/* Lists */
+ul {
+    line-height: 1.8;
+}
+
+/* Buttons */
+.button,
+button {
+    display: inline-block;
+    background-color: #176b55;
+    color: white;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 5px;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.button:hover,
+button:hover {
+    background-color: #124d3e;
+}
+
+.secondary-button {
+    background-color: #6c757d;
+}
+
+.secondary-button:hover {
+    background-color: #565e64;
+}
+
+.delete-button {
+    background-color: #b3261e;
+}
+
+.delete-button:hover {
+    background-color: #8c1d18;
+}
+
+/* Space between buttons in a form */
+form .button,
+form button {
+    margin: 5px 5px 0 0;
+}
+
+/* Forms */
+input,
+select {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 15px;
+    border: 1px solid #aaa;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+
+input[type="checkbox"] {
+    width: auto;
+}
+
+input:focus,
+select:focus {
+    border-color: #176b55;
+}
+
+/* Keyboard focus */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #f2b705;
+    outline-offset: 2px;
+}
+
+/* Messages from JavaScript and the server */
+.message {
+    font-weight: bold;
+}
+
+/* Validation messages from the server (Data Annotations) */
+span.message {
+    display: block;
+    margin: -10px 0 12px;
+    font-size: 14px;
+}
+
+.validation-summary-valid {
+    display: none;
+}
+
+.validation-summary-errors ul {
+    margin: 0 0 15px;
+    padding-left: 20px;
+}
+
+.info-list {
+    line-height: 1.8;
+    word-break: break-all;
+}
+
+.message.error {
+    color: #b3261e;
+}
+
+.message.success {
+    color: #1b7f3b;
+}
+
+/* Tables */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+th,
+td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background-color: #e3eee8;
+}
+
+/* Images */
+.project-image,
+.info-image {
+    display: block;
+    width: 400px;
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin: 15px auto;
+}
+
+/* Footer */
+footer {
+    background-color: #124d3e;
+    color: white;
+    text-align: center;
+    padding: 15px;
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+
+    main {
+        width: 92%;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 6px;
+    }
+
+    .box {
+        padding: 18px;
+    }
+
+    th,
+    td {
+        padding: 8px;
+    }
+}

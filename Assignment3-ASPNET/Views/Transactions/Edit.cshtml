@@ -1,0 +1,25 @@
+@model Transaction
+@{
+    ViewData["Title"] = "Edit Transaction - Personal Expense Tracker";
+}
+
+<h2>Edit Transaction</h2>
+
+<section class="box">
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" id="transactionForm" novalidate>
+
+        <input type="hidden" asp-for="Id">
+
+        <partial name="_Form" model="Model" />
+
+        <button type="submit">Update Transaction</button>
+        <a asp-action="Index" class="button secondary-button">Cancel</a>
+
+    </form>
+
+    <p id="transactionMessage" role="status"></p>
+
+</section>
+
+@await Html.PartialAsync("_ProjectImage", Url.Action("About", "Home"))

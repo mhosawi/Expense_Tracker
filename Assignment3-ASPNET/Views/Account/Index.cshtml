@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "My Account - Personal Expense Tracker";
+    var cookies = Context.Request.Cookies;
+}
+
+<h2>Account Information</h2>
+
+<!-- Cookies saved in the browser -->
+<section class="box">
+
+    <h3>Cookie Values</h3>
+
+    <ul class="info-list">
+        @foreach (var c in cookies)
+        {
+            @* Long security cookies are shortened so the page stays readable *@
+            var value = c.Value.Length > 60 ? c.Value.Substring(0, 60) + "..." : c.Value;
+            <li><strong>@c.Key</strong> : @value</li>
+        }
+    </ul>
+
+</section>
+
+<!-- Session values saved on the server -->
+<section class="box">
+
+    <h3>Session Values</h3>
+
+    <ul class="info-list">
+        <li><strong>Session id</strong> : @ViewBag.sessionId</li>
+        <li><strong>User name</strong> : @ViewBag.sessionUserName</li>
+        <li><strong>Login time</strong> : @ViewBag.sessionLoginTime</li>
+    </ul>
+
+</section>
+
+<p>
+    <a asp-controller="Home" asp-action="Index" class="button">Back to Home</a>
+</p>
