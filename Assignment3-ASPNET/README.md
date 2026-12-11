@@ -32,11 +32,11 @@ Then run `Update-Database` again. To go back to LocalDB, delete that line from U
 
 ## Structure
 
-| Folder | Content |
+| Folder | Content |  
 |---|---|
 | Controllers | HomeController, AccountController (Sign Up, Login, Logout, cookies & session page), DashboardController, TransactionsController (CRUD + search) |
 | Models | Transaction, ApplicationUser, Categories |
 | ViewModels | LoginViewModel, SignUpViewModel, DashboardViewModel |
 | Views | Razor pages for every controller + shared layout (master page) |
-| Data | ApplicationDbContext (Entity Framework) |
+| Data | ApplicationDbContext (Entity Framework) |  
 | wwwroot | style.css, script.js, images |
